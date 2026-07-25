@@ -40,7 +40,7 @@ const toggleNavigation = () => {
     }
 };
 
-const mediaQuery = window.matchMedia('(min-width: 48em)');
+const mediaQuery = window.matchMedia('(min-width: 60em)');
 const headerLeft = document.querySelector('.header-left');
 
 function handleNavPlacement(e) {
@@ -253,7 +253,7 @@ let lightboxIndex = 0;
 
 // Open Lightbox
 desktopMainImg.addEventListener('click', () => {
-    if (window.innerWidth >= 768) {
+    if (window.innerWidth >= 960) {
         lightboxModal.classList.add('active');
         if (typeof pageWrapper !== 'undefined') pageWrapper.setAttribute('inert', ''); 
         lightboxIndex = currentIndex;
@@ -266,7 +266,7 @@ desktopMainImg.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault(); // Prevents the Spacebar from scrolling the page down
         
-        if (window.innerWidth >= 768) {
+        if (window.innerWidth >= 960) {
             lightboxModal.classList.add('active');
             if (typeof pageWrapper !== 'undefined') pageWrapper.setAttribute('inert', ''); 
             lightboxIndex = currentIndex;
