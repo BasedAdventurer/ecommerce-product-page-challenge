@@ -1,206 +1,208 @@
-const primaryNavigation = document.getElementById("primary-navigation");
-const mobileNavOverlay = document.getElementById("overlay");
-const mobileMenuOpen = document.getElementById("mobile-menu-open");
-const mobileMenuClose = document.getElementById("mobile-menu-close");
-const firstNavLink = document.querySelector(".nav-link");
+// ========================================= //
+//  DOM ELEMENTS & STATE                     //
+// ========================================= //
+const DOM = {
+    primaryNavigation: document.getElementById("primary-navigation"),
+    mobileNavOverlay: document.getElementById("overlay"),
+    mobileMenuOpen: document.getElementById("mobile-menu-open"),
+    mobileMenuClose: document.getElementById("mobile-menu-close"),
+    quantity: document.getElementById('quantity'),
+    cartBtn: document.getElementById('cart-btn'),
+    cartContainer: document.querySelector('.cart-dropdown-container'),
+    cartBadge: document.getElementById('cart-badge'),
+    cartFilledBody: document.getElementById('cart-filled-body'),
+    cartEmptyBody: document.getElementById('cart-empty-body'),
+    lightboxModal: document.getElementById('lightbox-modal'),
+    pageWrapper: document.getElementById('page-wrapper'),
+    desktopMainImg: document.getElementById('main-product-image')
+};
+
+const productImages = [
+    { src: "assets/images/image-product-1.jpg", alt: "Fall Limited Edition Sneakers side profile" },
+    { src: "assets/images/image-product-2.jpg", alt: "Pair of white, beige, and orange sneakers" },
+    { src: "assets/images/image-product-3.jpg", alt: "Single sneaker on white stones" },
+    { src: "assets/images/image-product-4.jpg", alt: "Side profile of single sneaker balanced" }
+];
+
+let totalCartItems = 0;
 
 // ========================================= //
-//  QUANTITY INPUT LOGIC (Plus & Minus Icon) //
+//  QUANTITY LOGIC                           //
 // ========================================= //
-
-const quantity = document.getElementById('quantity');
-const btnDecrement = document.querySelector('.minus');
-const btnIncrement = document.querySelector('.plus');
-
-btnDecrement.addEventListener('click', () => {
-    quantity.stepDown();
-});
-
-btnIncrement.addEventListener('click', () => {
-    quantity.stepUp();
-});
+document.querySelector('.minus').addEventListener('click', () => DOM.quantity.stepDown());
+document.querySelector('.plus').addEventListener('click', () => DOM.quantity.stepUp());
 
 // ========================================= //
-//  RESPONSIVE HEADER NAVIGATION LOGIC       //
+//  RESPONSIVE NAVIGATION LOGIC              //
 // ========================================= //
-
 const toggleNavigation = () => {
-    primaryNavigation.classList.toggle("active");
-    mobileNavOverlay.classList.toggle("active");
+    const isActive = DOM.primaryNavigation.classList.toggle("active");
+    DOM.mobileNavOverlay.classList.toggle("active");
+    DOM.mobileMenuOpen.setAttribute("aria-expanded", isActive);
 
-    const isExpanded = mobileMenuOpen.getAttribute("aria-expanded") === "true";
-    mobileMenuOpen.setAttribute("aria-expanded", !isExpanded);
-
-    if(primaryNavigation.classList.contains("active")) {
-        primaryNavigation.removeAttribute("inert");
-        setTimeout(() => firstNavLink.focus(), 50);
+    if (isActive) {
+        DOM.primaryNavigation.removeAttribute("inert");
+        setTimeout(() => document.querySelector(".nav-link")?.focus(), 50);
     } else {
-        primaryNavigation.setAttribute("inert", "");
-        mobileMenuOpen.focus();
+        DOM.primaryNavigation.setAttribute("inert", "");
+        DOM.mobileMenuOpen.focus();
     }
 };
+
+DOM.mobileMenuOpen.addEventListener("click", toggleNavigation);
+DOM.mobileMenuClose.addEventListener("click", toggleNavigation);
 
 const mediaQuery = window.matchMedia('(min-width: 60em)');
 const headerLeft = document.querySelector('.header-left');
 
-function handleNavPlacement(e) {
-    if (e.matches) {
-        if (primaryNavigation && headerLeft) {
-            headerLeft.appendChild(primaryNavigation);
-
-            primaryNavigation.removeAttribute("inert");
-        }
-    } else {
-        if (primaryNavigation) {
-            document.body.appendChild(primaryNavigation);
-
-            if(!primaryNavigation.classList.contains("active")) {
-                primaryNavigation.setAttribute("inert", "");
-            }
+const handleNavPlacement = (e) => {
+    if (e.matches && DOM.primaryNavigation && headerLeft) {
+        headerLeft.appendChild(DOM.primaryNavigation);
+        DOM.primaryNavigation.removeAttribute("inert");
+    } else if (DOM.primaryNavigation) {
+        document.body.appendChild(DOM.primaryNavigation);
+        if (!DOM.primaryNavigation.classList.contains("active")) {
+            DOM.primaryNavigation.setAttribute("inert", "");
         }
     }
-}
-
-handleNavPlacement(mediaQuery);
+};
 
 mediaQuery.addEventListener('change', handleNavPlacement);
-
-mobileMenuOpen.addEventListener("click", toggleNavigation);
-mobileMenuClose.addEventListener("click", toggleNavigation);
+handleNavPlacement(mediaQuery);
 
 // ========================================= //
 //  CART DROPDOWN LOGIC                      //
 // ========================================= //
-
-const cartBtn = document.getElementById('cart-btn');
-const cartContainer = document.querySelector('.cart-dropdown-container');
-const cartDropdownMenu = document.getElementById('cart-dropdown-menu');
-
-cartBtn.addEventListener('click', (e) => {
+DOM.cartBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    const isActive = cartContainer.classList.toggle('active');
-    
-    cartBtn.setAttribute('aria-expanded', isActive);
+    const isActive = DOM.cartContainer.classList.toggle('active');
+    DOM.cartBtn.setAttribute('aria-expanded', isActive);
 });
 
-window.addEventListener('click', () => {
-    if (cartContainer.classList.contains('active')) {
-        cartContainer.classList.remove('active');
-        cartBtn.setAttribute('aria-expanded', 'false');
+window.addEventListener('click', (e) => {
+    if (!DOM.cartContainer.contains(e.target) && DOM.cartContainer.classList.contains('active')) {
+        DOM.cartContainer.classList.remove('active');
+        DOM.cartBtn.setAttribute('aria-expanded', 'false');
     }
 });
 
 // ========================================= //
-//  PRODUCT IMAGE UPDATE LOGIC               //
+//  REUSABLE GALLERY LOGIC (DRY)             //
 // ========================================= //
+function createGallery(mainImgEl, thumbEls, prevBtn, nextBtn) {
+    let currentIndex = 0;
 
-const imageElement = document.getElementById('main-product-image');
-const desktopThumbBtns = document.querySelectorAll('.thumbnail-btn');
-const prevBtn = document.getElementById('prev-btn');
-const nextBtn = document.getElementById('next-btn');
+    const updateView = () => {
+        mainImgEl.src = productImages[currentIndex].src;
+        mainImgEl.alt = productImages[currentIndex].alt;
 
-const productImages = [
-    {
-        src: "assets/images/image-product-1.jpg",
-        alt: "Fall Limited Edition Sneakers showing the side progile resting on two white stones"
-    },
-    {
-        src: "assets/images/image-product-2.jpg",
-        alt: "Pair of white, beige, and orange sneakers displayed on white stones with dry branches in front"
-    },
-    {
-        src: "assets/images/image-product-3.jpg",
-        alt: "Single sneaker resting on a stack of white stones with an orange background"
-    },
-    {
-        src: "assets/images/image-product-4.jpg",
-        alt: "Side profile of a single sneaker balanced horizontally on stacked white stones with an orange background"
-    }
-];
+        thumbEls.forEach((btn, idx) => {
+            const isMatch = idx === currentIndex;
+            btn.classList.toggle('active', isMatch);
+            btn.setAttribute('aria-current', isMatch);
+        });
+    };
 
-let currentIndex = 0;
-
-function updateProductImage() {
-    const currentProduct = productImages[currentIndex];
-
-    imageElement.src = currentProduct.src;
-    imageElement.alt = currentProduct.alt;
-
-    desktopThumbBtns.forEach(btn => {
-        btn.classList.remove('active');
-        btn.setAttribute('aria-current', 'false');
+    thumbEls.forEach((btn, index) => {
+        btn.addEventListener('click', () => {
+            currentIndex = index;
+            updateView();
+        });
     });
 
-    if(desktopThumbBtns[currentIndex]) {
-        desktopThumbBtns[currentIndex].classList.add('active');
-        desktopThumbBtns[currentIndex].setAttribute('aria-current', 'true');
-    }
+    if (nextBtn) nextBtn.addEventListener('click', () => {
+        currentIndex = (currentIndex + 1) % productImages.length;
+        updateView();
+    });
+
+    if (prevBtn) prevBtn.addEventListener('click', () => {
+        currentIndex = (currentIndex - 1 + productImages.length) % productImages.length;
+        updateView();
+    });
+
+    return {
+        getIndex: () => currentIndex,
+        setIndex: (idx) => { currentIndex = idx; updateView(); }
+    };
 }
 
-desktopThumbBtns.forEach((btn, index) => {
-    btn.addEventListener('click', () => {
-        currentIndex = index;
-        updateProductImage();
-    });
+// Initialize Desktop Gallery
+const desktopThumbBtns = document.querySelectorAll('.thumbnail-btn');
+const desktopPrevBtn = document.getElementById('prev-btn'); // Assuming mobile view has these
+const desktopNextBtn = document.getElementById('next-btn');
+const desktopGallery = createGallery(DOM.desktopMainImg, desktopThumbBtns, desktopPrevBtn, desktopNextBtn);
+
+// Initialize Lightbox Gallery
+const lightboxThumbBtns = document.querySelectorAll('.lightbox-thumb-btn');
+const lightboxGallery = createGallery(
+    document.getElementById('lightbox-main-image'), 
+    lightboxThumbBtns, 
+    document.getElementById('lightbox-prev'), 
+    document.getElementById('lightbox-next')
+);
+
+// ========================================= //
+// LIGHTBOX MODAL LOGIC                      //
+// ========================================= //
+const openLightbox = () => {
+    if (window.innerWidth >= 960) {
+        DOM.lightboxModal.classList.add('active');
+        if (DOM.pageWrapper) DOM.pageWrapper.setAttribute('inert', ''); 
+        // Sync lightbox index with whatever desktop is currently showing
+        lightboxGallery.setIndex(desktopGallery.getIndex());
+    }
+};
+
+DOM.desktopMainImg.addEventListener('click', openLightbox);
+DOM.desktopMainImg.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openLightbox();
+    }
 });
 
-nextBtn.addEventListener('click', () => {
-    currentIndex++;
-
-    if(currentIndex >= productImages.length) {
-        currentIndex = 0;
-    }
-
-    updateProductImage();
-});
-
-prevBtn.addEventListener('click', () => {
-    currentIndex--;
-
-    if(currentIndex < 0) {
-        currentIndex = productImages.length - 1;
-    }
-
-    updateProductImage();
+document.getElementById('lightbox-close').addEventListener('click', () => {
+    DOM.lightboxModal.classList.remove('active');
+    if (DOM.pageWrapper) DOM.pageWrapper.removeAttribute('inert');
 });
 
 // ========================================= //
 //  ADD TO CART LOGIC WITH BADGE             //
 // ========================================= //
-const addToCartForm = document.querySelector(".add-to-cart-form");
-const cartBadge = document.getElementById('cart-badge');
-const cartFilledBody = document.getElementById('cart-filled-body');
-const cartEmptyBody = document.getElementById('cart-empty-body');
+const updateCartUI = () => {
+    if (totalCartItems === 0) {
+        DOM.cartBadge.style.display = 'none';
+        DOM.cartBadge.textContent = '0';
+        DOM.cartFilledBody.innerHTML = '';
+        DOM.cartFilledBody.style.display = 'none';
+        DOM.cartEmptyBody.style.display = 'block';
+        DOM.cartBtn.setAttribute('aria-label', 'Shopping cart, 0 items');
+    }
+};
 
-const quantityInput = document.getElementById('quantity');
-
-let totalCartItems = 0;
-
-addToCartForm.addEventListener('submit', (e) => {
+document.querySelector(".add-to-cart-form").addEventListener('submit', (e) => {
     e.preventDefault();
-
-    const quantityValue = parseInt(quantityInput.value);
-
+    const quantityValue = parseInt(DOM.quantity.value);
     if (quantityValue <= 0) return;
 
-    const productName = document.querySelector('.product-title').textContent;
-    const priceText = document.querySelector('.current-price').textContent;
-    const productPrice = parseFloat(priceText.replace('$', ''));
+    const productPrice = 125.00; // Hardcoded or query it safely
     const productThumbnail = 'assets/images/image-product-1-thumbnail.jpg';
-
+    
     totalCartItems += quantityValue;
     const totalPrice = (productPrice * totalCartItems).toFixed(2);
 
-    cartBadge.textContent = totalCartItems;
-    cartBadge.style.display = 'inline-block';
+    DOM.cartBadge.textContent = totalCartItems;
+    DOM.cartBadge.style.display = 'inline-block';
+    DOM.cartBtn.setAttribute('aria-label', `Shopping cart, ${totalCartItems} items`);
 
-    cartBtn.setAttribute('aria-label', `Shopping cart, ${totalCartItems} items`);
-
-    cartFilledBody.innerHTML = `
+    DOM.cartEmptyBody.style.display = 'none';
+    DOM.cartFilledBody.style.display = 'block';
+    
+    DOM.cartFilledBody.innerHTML = `
         <div class="cart-item">
-            <img src="${productThumbnail}" alt="${productName} preview" class="cart-item-img">
+            <img src="${productThumbnail}" alt="Product preview" class="cart-item-img">
             <div class="cart-item-detail">
-                <p class="cart-item-title">${productName}</p>
+                <p class="cart-item-title">Fall Limited Edition Sneakers</p>
                 <p class="cart-item-pricing">
                     $${productPrice.toFixed(2)} x ${totalCartItems} <span class="cart-total-price">$${totalPrice}</span>
                 </p>
@@ -216,135 +218,30 @@ addToCartForm.addEventListener('submit', (e) => {
         </div>
         <button class="checkout-btn">Checkout</button>
     `;
+});
 
-    cartEmptyBody.style.display = 'none';
-    cartFilledBody.style.display = 'block';
-
-    const deleteBtn = document.getElementById('delete-item-btn');
-    deleteBtn.addEventListener('click', () => {
+// Event Delegation for Delete Button (Performance Fix)
+DOM.cartFilledBody.addEventListener('click', (e) => {
+    if (e.target.closest('#delete-item-btn')) {
         totalCartItems = 0;
-
-        cartBadge.style.display = 'none';
-        cartBadge.textContent = '0';
-
-        cartFilledBody.innerHTML = '';
-        cartFilledBody.style.display = 'none';
-        cartEmptyBody.style.display = 'block';
-
-        cartBtn.setAttribute('aria-label', 'Shopping cart, 0 items');
-    });
+        updateCartUI();
+    }
 });
 
 // ========================================= //
-// LIGHTBOX LOGIC                            //
+//  GLOBAL ESCAPE KEY LOGIC                  //
 // ========================================= //
-
-const lightboxModal = document.getElementById('lightbox-modal');
-const lightboxCloseBtn = document.getElementById('lightbox-close');
-const lightboxMainImg = document.getElementById('lightbox-main-image');
-const lightboxPrevBtn = document.getElementById('lightbox-prev');
-const lightboxNextBtn = document.getElementById('lightbox-next');
-const lightboxThumbBtns = document.querySelectorAll('.lightbox-thumb-btn');
-
-const desktopMainImg = document.getElementById('main-product-image');
-const pageWrapper = document.getElementById('page-wrapper');
-
-let lightboxIndex = 0;
-
-// Open Lightbox
-desktopMainImg.addEventListener('click', () => {
-    if (window.innerWidth >= 960) {
-        lightboxModal.classList.add('active');
-        if (typeof pageWrapper !== 'undefined') pageWrapper.setAttribute('inert', ''); 
-        lightboxIndex = currentIndex;
-        updateLightboxImage();
-    }
-});
-
-// Lightbox keyboard listener for enter and spacebar
-desktopMainImg.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault(); // Prevents the Spacebar from scrolling the page down
-        
-        if (window.innerWidth >= 960) {
-            lightboxModal.classList.add('active');
-            if (typeof pageWrapper !== 'undefined') pageWrapper.setAttribute('inert', ''); 
-            lightboxIndex = currentIndex;
-            updateLightboxImage();
-        }
-    }
-});
-
-// Close Lightbox
-lightboxCloseBtn.addEventListener('click', () => {
-    lightboxModal.classList.remove('active');
-    pageWrapper.removeAttribute('inert');
-});
-
-// Navigate Lightbox
-function updateLightboxImage() {
-    // Update main image source and alt text
-    lightboxMainImg.src = productImages[lightboxIndex].src;
-    lightboxMainImg.alt = productImages[lightboxIndex].alt;
-
-    // Update active state on thumbnails
-    lightboxThumbBtns.forEach(btn => btn.classList.remove('active'));
-    lightboxThumbBtns[lightboxIndex].classList.add('active');
-}
-
-lightboxNextBtn.addEventListener('click', () => {
-    lightboxIndex++;
-    if (lightboxIndex >= productImages.length) {
-        lightboxIndex = 0;
-    }
-    updateLightboxImage();
-});
-
-lightboxPrevBtn.addEventListener('click', () => {
-    lightboxIndex--;
-    if (lightboxIndex < 0) {
-        lightboxIndex = productImages.length - 1;
-    }
-    updateLightboxImage();
-});
-
-// Click Lightbox Thumbnails to change image
-lightboxThumbBtns.forEach((btn, index) => {
-    btn.addEventListener('click', () => {
-        lightboxIndex = index;
-        updateLightboxImage();
-    });
-});
-
-
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-        // Close Mobile Nav
-        if (primaryNavigation.classList.contains('active')) {
-            toggleNavigation();
+        if (DOM.primaryNavigation.classList.contains('active')) toggleNavigation();
+        if (DOM.cartContainer.classList.contains('active')) {
+            DOM.cartContainer.classList.remove('active');
+            DOM.cartBtn.setAttribute('aria-expanded', 'false');
         }
-        
-        // Close Cart Dropdown
-        if (cartContainer.classList.contains('active')) {
-            cartContainer.classList.remove('active');
-            cartBtn.setAttribute('aria-expanded', 'false');
-        }
-
-        // Close Lightbox
-        if (lightboxModal.classList.contains('active')) {
-            lightboxModal.classList.remove('active');
-            
-            // Remove inert from the page wrapper
-            if (typeof pageWrapper !== 'undefined') {
-                pageWrapper.removeAttribute('inert');
-            }
-            
-            //  Return keyboard focus back to the main image
-            desktopMainImg.focus();
+        if (DOM.lightboxModal.classList.contains('active')) {
+            DOM.lightboxModal.classList.remove('active');
+            if (DOM.pageWrapper) DOM.pageWrapper.removeAttribute('inert');
+            DOM.desktopMainImg.focus();
         }
     }
 });
-
-
-
-
